@@ -31,6 +31,10 @@ export default defineConfig(
     },
   },
   {
+    files: ['scripts/**', 'prisma/seed.ts'],
+    rules: { 'no-console': 'off' },
+  },
+  {
     files: ['**/*.mjs', '**/*.js'],
     extends: [tseslint.configs.disableTypeChecked],
   },

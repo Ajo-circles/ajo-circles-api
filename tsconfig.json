@@ -22,6 +22,6 @@
     "sourceMap": true,
     "incremental": true
   },
-  "include": ["src", "test", "prisma", "scripts", "*.ts"],
+  "include": ["src", "test", "prisma", "scripts", "*.ts", "*.mts"],
   "exclude": ["node_modules", "dist", "packages"]
 }
