@@ -1,0 +1,11 @@
+packages:
+  - packages/*
+
+# pnpm blocks dependency install scripts unless they are listed here.
+allowBuilds:
+  '@prisma/engines': true
+  '@swc/core': true
+  esbuild: true
+  prisma: true
+  # Telemetry only; deliberately skipped.
+  '@scarf/scarf': false

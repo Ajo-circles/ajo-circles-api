@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+src/generated/
+packages/circle-bindings/dist/
+packages/circle-bindings/node_modules/
+.DS_Store

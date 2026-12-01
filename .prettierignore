@@ -1,0 +1,7 @@
+dist
+coverage
+src/generated
+packages/circle-bindings
+pnpm-lock.yaml
+prisma/migrations
+test/fixtures/*.json
