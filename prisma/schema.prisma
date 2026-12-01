@@ -1,0 +1,212 @@
+// Ajo Circles read model. The chain is the source of truth; every row below
+// is derived from contract events by the indexer, except Wallet, Invite,
+// CircleMetadata, AuthChallenge and ReminderLog, which are off-chain app data.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CircleStatus {
+  OPEN
+  ACTIVE
+  COMPLETED
+  CLOSED
+}
+
+enum PayoutOrder {
+  JOIN_ORDER
+  SHUFFLED
+}
+
+/// One savings circle, keyed by (contract, on-chain circle id).
+model Circle {
+  id                 Int          @id @default(autoincrement())
+  contractId         String
+  chainId            BigInt
+  admin              String
+  token              String
+  /// i128 token base units (7 decimals for USDC / TUSDC).
+  contributionAmount Decimal      @db.Decimal(39, 0)
+  periodSecs         Int
+  maxMembers         Int
+  collateralAmount   Decimal      @db.Decimal(39, 0)
+  payoutOrder        PayoutOrder
+  status             CircleStatus @default(OPEN)
+  currentRound       Int          @default(0)
+  memberCount        Int          @default(0)
+  createdAt          DateTime
+  startedAt          DateTime?
+  closedAt           DateTime?
+  createdLedger      Int
+  createdTxHash      String
+  updatedAt          DateTime     @updatedAt
+
+  members       Member[]
+  rounds        Round[]
+  contributions Contribution[]
+  defaults      DefaultRecord[]
+  reminders     ReminderLog[]
+
+  @@unique([contractId, chainId])
+  @@index([status])
+  @@index([admin])
+}
+
+/// Name and description set by the circle admin. Kept apart from Circle so it
+/// can be written before the indexer has seen the circle.
+model CircleMetadata {
+  contractId  String
+  chainId     BigInt
+  name        String
+  description String?
+  updatedBy   String
+  updatedAt   DateTime @updatedAt
+
+  @@id([contractId, chainId])
+}
+
+model Member {
+  id                  Int      @id @default(autoincrement())
+  circleId            Int
+  circle              Circle   @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  address             String
+  /// Position in join order at the time of joining (0-based).
+  joinIndex           Int
+  payoutRound         Int?
+  collateralLocked    Decimal  @db.Decimal(39, 0)
+  collateralRemaining Decimal  @db.Decimal(39, 0)
+  defaulted           Boolean  @default(false)
+  receivedPayout      Boolean  @default(false)
+  exited              Boolean  @default(false)
+  joinedAt            DateTime
+
+  @@unique([circleId, address])
+  @@index([address])
+}
+
+model Round {
+  id           Int       @id @default(autoincrement())
+  circleId     Int
+  circle       Circle    @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  index        Int
+  recipient    String
+  /// Scheduled deadline. Future rounds are projected at start and corrected
+  /// by each `paid_out` event.
+  deadline     DateTime
+  paidOut      Boolean   @default(false)
+  amountPaid   Decimal?  @db.Decimal(39, 0)
+  shortfall    Decimal?  @db.Decimal(39, 0)
+  paidOutAt    DateTime?
+  payoutTxHash String?
+
+  @@unique([circleId, index])
+  @@index([deadline])
+}
+
+model Contribution {
+  id         Int      @id @default(autoincrement())
+  circleId   Int
+  circle     Circle   @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  roundIndex Int
+  member     String
+  amount     Decimal  @db.Decimal(39, 0)
+  onTime     Boolean
+  ledger     Int
+  txHash     String
+  createdAt  DateTime
+  eventId    String   @unique
+
+  @@unique([circleId, roundIndex, member])
+  @@index([member])
+}
+
+model DefaultRecord {
+  id         Int      @id @default(autoincrement())
+  circleId   Int
+  circle     Circle   @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  roundIndex Int
+  member     String
+  covered    Decimal  @db.Decimal(39, 0)
+  shortfall  Decimal  @db.Decimal(39, 0)
+  ledger     Int
+  txHash     String
+  createdAt  DateTime
+  eventId    String   @unique
+
+  @@unique([circleId, roundIndex, member])
+  @@index([member])
+}
+
+/// Raw log of every processed contract event. Inserting here first makes
+/// event application idempotent across restarts and overlapping pages.
+model ChainEvent {
+  id             String   @id
+  contractId     String
+  type           String
+  ledger         Int
+  ledgerClosedAt DateTime
+  txHash         String
+  topics         Json
+  value          Json
+  processedAt    DateTime @default(now())
+
+  @@index([contractId, ledger])
+}
+
+model IndexerCursor {
+  /// Contract id being indexed.
+  id         String   @id
+  cursor     String?
+  lastLedger Int      @default(0)
+  updatedAt  DateTime @updatedAt
+}
+
+model Wallet {
+  address          String    @id
+  email            String?
+  remindersEnabled Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  lastLoginAt      DateTime?
+}
+
+model Invite {
+  code       String   @id
+  contractId String
+  chainId    BigInt
+  createdBy  String
+  expiresAt  DateTime
+  maxUses    Int?
+  uses       Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([contractId, chainId])
+}
+
+/// One row per issued SEP-10-style challenge; `usedAt` blocks replays.
+model AuthChallenge {
+  /// Hex hash of the challenge transaction.
+  id        String    @id
+  account   String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model ReminderLog {
+  id         Int      @id @default(autoincrement())
+  circleId   Int
+  circle     Circle   @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  roundIndex Int
+  member     String
+  kind       String
+  sentAt     DateTime @default(now())
+
+  @@unique([circleId, roundIndex, member, kind])
+}
