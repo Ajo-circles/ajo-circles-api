@@ -1,0 +1,33 @@
+name: Good first issue (maintainers)
+description: A small, well-scoped task for a first-time contributor.
+labels: [good first issue]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why this matters, with links to the relevant code.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      placeholder: '- [ ] ...'
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files likely touched
+  - type: dropdown
+    id: complexity
+    attributes:
+      label: Complexity
+      options: [Trivial, Medium, High]
+    validations:
+      required: true
+  - type: textarea
+    id: hints
+    attributes:
+      label: Hints for getting started

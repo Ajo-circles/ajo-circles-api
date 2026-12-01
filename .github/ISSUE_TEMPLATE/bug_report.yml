@@ -1,0 +1,38 @@
+name: Bug report
+description: Something does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the report! Please do not include secret keys or personal data. For security issues, use the Security tab instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: tx
+    attributes:
+      label: Transaction hash or circle id (if any)
+      placeholder: e.g. circle 12, tx 5dda7f…
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: Commit or version, OS, browser and wallet (for the web app), Node or Rust version.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      render: shell
