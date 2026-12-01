@@ -24,7 +24,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "env:init": "node scripts/init-env.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",
