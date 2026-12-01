@@ -9,7 +9,7 @@
   },
   "packageManager": "pnpm@11.3.0",
   "scripts": {
-    "postinstall": "prisma generate",
+    "postinstall": "prisma generate && pnpm --filter circle-bindings build",
     "dev": "nest start --watch",
     "start": "node dist/main.js",
     "build": "pnpm --filter circle-bindings build && nest build",
@@ -19,7 +19,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:int": "vitest run --config vitest.integration.config.ts",
+    "test:int": "vitest run --config vitest.integration.config.mts",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
