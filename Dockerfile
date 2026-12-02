@@ -5,10 +5,12 @@ RUN corepack enable
 WORKDIR /app
 
 FROM base AS build
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY packages/circle-bindings/package.json packages/circle-bindings/package.json
+# Non-interactive pnpm (prune would otherwise ask before removing node_modules).
+ENV CI=true
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml prisma.config.ts ./
 COPY prisma ./prisma
-COPY prisma.config.ts ./
+# postinstall generates the Prisma client and builds the bindings package.
+COPY packages ./packages
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build && pnpm prune --prod --ignore-scripts
